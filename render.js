@@ -16,8 +16,11 @@ import {
 
 import{
 	enconame,
+	updtimearr,
 	updvertex,
 	updmatrix,
+	bundarr,
+	bunddict,
 }from './ani.js'
 
 import{
@@ -185,42 +188,6 @@ dv.queue.writeBuffer(vbuf,0,varrbuf,)
 //vec keyframe time
 let ivstart = document.querySelector('#ivstart').dataset.value
 ivstart = +meshinfo[ivstart].voff
-/*
-const fveckft = kf=>kf.frame
-const updvertex = timearr=>{
-	const stripcount = anivecstriparr(...timearr)
-	
-	for(let i = 0;i < stripcount;i++){
-		let [
-			show,
-			slot,
-			bone,
-			time,
-			mesh,
-			index,
-			attr,
-		] = new Int32Array(mem0.buffer,i*7*4,7,)
-		if(!show){continue}
-		slot = wasmstrarr[slot]
-		bone = wasmstrarr[bone]
-		mesh = wasmstrarr[mesh]
-		attr = wasmstrarr[attr]
-		const arr = anivecdict[slot][bone]
-		const i1 = frameval(arr,time,fveckft,)
-		const src = arr[i1].vec
-		const target = meshinfo[mesh].varr[index][attr]
-		target.set(src)
-	}
-	
-	//dv.queue.writeBuffer(vbuf,0,varrbuf,) //ASLI
-	dv.queue.writeBuffer(vbuf,ivstart,varrbuf,ivstart,)
-}
-*/
-
-
-
-
-
 
 
 
@@ -300,7 +267,7 @@ for(const k in armdict){
 		bone.inv_inarm_mat = new Float32Array(armdata,(offset+17)*4,16,)
 	}
 }
-lih(armdict)
+//lih(armdict)
 
 
 
@@ -377,105 +344,7 @@ for(const k0 in stost){
 		}
 	}
 }
-lih(stost)
-
-
-/*
-//mat keyframe time
-const micbone = m4.create()
-const fmatkft = kf=>kf.frame
-const updmatrix = timearr=>{ //sampe sini, pindah ke ani.js
-	
-	//strip
-	const striparr = []
-	const stripcount = animatstriparr(...timearr)
-	for(let i = 0;i < stripcount;i++){
-		let [
-			show,
-			slot,
-			time,
-		] = new Int32Array(mem0.buffer,i*3*4,3,)
-		const fcurvedict = {} //hasil hitung
-		if(show){
-			slot = wasmstrarr[slot]
-			const animat = animatdict[slot]
-			for(const k in animat){
-				const arr = animat[k]
-				const i1 = frameval(arr,time,fmatkft,)
-				fcurvedict[k] = arr[i1].mat
-			}
-		}
-		striparr.push(fcurvedict)
-	}
-	
-	//lih(striparr)
-	//throw striparr
-	//target
-	const targetcount = animattargetarr(...timearr)
-	for(let i = 0;i < targetcount;i++){
-		let [
-			show,
-			strip,
-			mesh,
-			index,
-		] = new Int32Array(mem0.buffer,i*4*4,4,)
-		
-		if(!show){continue}
-		mesh = wasmstrarr[mesh]
-		
-		//local*ani*local*ani*local*ani*.....*inv
-		const stobonedict = stost[mesh][index]
-		const restarm = armdict[meshinfo[mesh].arm]
-		for(const {name:k} of restarm.bonearr){
-			const fcurvedict = striparr[strip]
-			if(!(k in fcurvedict)){continue}
-			const fcurve = fcurvedict[k]
-			const bone = stobonedict[k] //target
-			const {
-				par,
-				inpar_mat,
-				inv_inarm_mat,
-			} = restarm.bonedict[k]
-			const anipar = par ?stobonedict[par.name] :matide //parent loc_ani
-			
-			//anipar*inpar_mat*fcurve
-			m4.mul(inpar_mat,fcurve,bone,)
-			m4.mul(anipar,bone,bone,)
-			//store ani ke storage, trus storage dipakai lagi untuk hitung parent
-			;(
-				_camsetup0.mode.constructor  === Object
-				&& _camsetup0.mode.src === bone
-			) && m4.copy(
-				_camsetup0.mode.src, //aku set dari ui.js berupa stost[mesh][instance][bone]
-				_camsetup0.mode.dst, //matrix global di dalam ui.js
-			)
-			//audio
-			if(stripmap.has(bone)){
-				const striparr = stripmap.get(bone)
-				m4.mul(cammic,bone,micbone,)
-				const dist = v3.len(m4.getTranslation(micbone))
-				for(const {gain,volume,radius,} of striparr){
-					const distrad = +radius*getAvgAxisSize(micbone)
-					const d_per_r = dist/distrad//dist per radius
-					const distvol = 1/(1+d_per_r*d_per_r)
-					gain.gain.value = +volume*distvol
-				}
-			}
-		}
-		
-		//mat * inverter
-		for(const {name:k} of restarm.bonearr){
-			const bone = stobonedict[k] //target
-			const {
-				par,
-				inpar_mat,
-				inv_inarm_mat,
-			} = restarm.bonedict[k]
-			m4.mul(bone,inv_inarm_mat,bone,)
-		}
-	}
-}
-*/
+//lih(stost)
 
 
 
@@ -545,14 +414,13 @@ export const resizetexarr = (w,h,)=>{
 				break
 			}
 		}
-		bunddict[k].finish = bund.finish({label:desc.label})
+		bunddict[k].wasmbund.value = bund.finish({label:desc.label})
 	}
 	
 	//rp
 	for(const k in rpdict){
 		const desc = rpdict[k]
 		desc.depthStencilAttachment.view = depflextex.tex
-		desc.bundle = bunddict[desc._bundle].finish
 	}
 }
 
@@ -716,17 +584,6 @@ for(let k in pipedict){
 
 
 
-let bunddict = await fetch(document.querySelector('#bundle').href)
-bunddict = await bunddict.json()
-
-
-
-
-
-
-
-
-
 let rpdict = await fetch(document.querySelector('#renderpass').href)
 rpdict = await rpdict.text()
 rpdict = tsvToObj(rpdict,'name',)
@@ -752,7 +609,7 @@ for(const k in rpdict){
 		},
 		
 		
-		_bundle:rp.bundle,
+		//_bundle:rp.bundle,
 	}
 }
 
@@ -793,28 +650,26 @@ export const draw = async (
 	)=>{
 	
 	const timearr = [t,dt,env_t,env_dt,]
+	updtimearr(...timearr) //sampe sini
 	
 	//vertex
 	updvertex(
-		timearr,
 		meshinfo,
 		dv,
 		vbuf,ivstart,varrbuf,
 	)
 	//matrix
 	updmatrix(
-		timearr,
 		stost,
 		armdict,
 		meshinfo,
 		cammic,
 	)
-	//updani(env_t)
+	
 	_camsetup0.activecam.fcam(persp)
 	uniset('cam',cammat,)
 	
 	//uniform
-	//uni_set_time(timearr)
 	uniset('time',timearr,)
 	dv.queue.writeBuffer(unibuf,0,uniarrbuf,)
 	dv.queue.writeBuffer(stobuf,0,stoarrbuf,)
@@ -826,14 +681,13 @@ export const draw = async (
 	//enco -> rp -> bund -> draw
 	
 	const enco = dv.createCommandEncoder({ label: 'ini enco' })
-	//for(const comm of encodict[getstrval('encoder')]){
-	for(const comm of encodict[enconame(timearr)]){
+	for(const comm of encodict[enconame()]){
 		let ctex = cx3d.getCurrentTexture()
 		switch(comm[0]){
 			case 'brp':
 				comm[1].colorAttachments[0].view = ctex
 				const pass = enco.beginRenderPass(comm[1])
-					pass.executeBundles([comm[1].bundle])
+					pass.executeBundles(bundarr())
 				pass.end()
 			break
 			case 'ct':

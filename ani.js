@@ -26,6 +26,22 @@ import{
 
 
 
+
+export let bunddict = await fetch(document.querySelector('#bundle').href)
+bunddict = await bunddict.json()
+let wasmbunddict = {}
+for(const k in bunddict){
+	wasmbunddict[k] = 
+	bunddict[k].wasmbund = new WebAssembly.Global({ value: 'externref', mutable: true }, null,)
+}
+lih(bunddict)
+
+
+
+
+
+
+
 //===================
 //		WASM wabt
 //-------------------
@@ -48,7 +64,8 @@ let wasmani = async ()=>{
 		wasmstr:Object.fromEntries( wasmstrtsv.map((str,i,)=>[
 			str,
 			new WebAssembly.Global({ value: 'i32', mutable: false }, i,),
-		]))
+		])),
+		wasmbunddict,
 	}
 	const { buffer } = mod.toBinary({});
 	const { instance } = await WebAssembly.instantiate(buffer,importobj,strconst,);
@@ -56,55 +73,19 @@ let wasmani = async ()=>{
 	return instance.exports;
 }
 wasmani = await wasmani()
+//lih(JSON.parse(JSON.stringify(bunddict)))
 const wasmstrarr = wasmstrtsv//wasmani.strarr()
 const anivecstriparr = wasmani.anivecstriparr
 const animatstriparr = wasmani.animatstriparr
 const animattargetarr = wasmani.animattargetarr
 const mem0 = wasmani.mem0
 const anienco = wasmani.anienco
-export const enconame = timearr=>wasmstrarr[anienco(timearr)]
+export const bundarr = wasmani.bundarr
+export const enconame = ()=>wasmstrarr[anienco()]
+export const updtimearr = wasmani.updtimearr
 
 
 
-
-
-
-
-
-
-
-
-//===================
-//		ani string
-//-------------------
-// 1. load file
-
-/*
-let anistr = await fetch(document.querySelector('#anistr').href)
-anistr = await anistr.text()
-anistr = tsvToObj(anistr)
-// 2. target as group
-let anistrtar = {}//targets
-for(const {
-	value,
-	time,
-	target,
-} of anistr){
-	if(!(target in anistrtar)){
-		anistrtar[target] = {
-			data:[],
-			out:null,
-		}
-	}
-	anistrtar[target].data.push([+time,value,])
-}
-// 3. sort times
-for(const k in anistrtar){
-	anistrtar[k].data.sort((aa,bb,)=>aa[0]-bb[0])
-}
-//
-export const getstrval = group=>anistrtar[group].out
-*/
 
 
 
@@ -140,12 +121,11 @@ const anivecdict = anivecinfo
 
 const fveckft = kf=>kf.frame
 export const updvertex = (
-	timearr,
 	meshinfo,
 	dv,
 	vbuf,ivstart,varrbuf,
 )=>{
-	const stripcount = anivecstriparr(...timearr)
+	const stripcount = anivecstriparr()
 	
 	for(let i = 0;i < stripcount;i++){
 		let [
@@ -203,7 +183,7 @@ for(const k0 in animatinfo){
 		}
 	}
 }
-const animatdict = lih(animatinfo)
+const animatdict = animatinfo
 
 
 
@@ -212,7 +192,6 @@ const micbone = m4.create()
 const fmatkft = kf=>kf.frame
 
 export const updmatrix = (
-	timearr,
 	stost,
 	armdict,
 	meshinfo,
@@ -221,7 +200,7 @@ export const updmatrix = (
 	
 	//strip
 	const striparr = []
-	const stripcount = animatstriparr(...timearr)
+	const stripcount = animatstriparr()
 	for(let i = 0;i < stripcount;i++){
 		let [
 			show,
@@ -243,7 +222,7 @@ export const updmatrix = (
 	
 	//target
 	//local*ani*local*ani*local*ani*.....*inv
-	const targetcount = animattargetarr(...timearr)
+	const targetcount = animattargetarr()
 	let targetmap = new Map()
 	
 	//store target map
@@ -368,126 +347,3 @@ export const updmatrix = (
 		}
 	}
 }
-/* ASLI
-export const updmatrix = (
-	timearr,
-	stost,
-	armdict,
-	meshinfo,
-	cammic,
-)=>{
-	
-	//strip
-	const striparr = []
-	const stripcount = animatstriparr(...timearr)
-	for(let i = 0;i < stripcount;i++){
-		let [
-			show,
-			slot,
-			time,
-		] = new Int32Array(mem0.buffer,i*3*4,3,)
-		const fcurvedict = {} //hasil hitung
-		if(show){
-			slot = wasmstrarr[slot]
-			const animat = animatdict[slot]
-			for(const k in animat){
-				const arr = animat[k]
-				const i1 = frameval(arr,time,fmatkft,)
-				fcurvedict[k] = arr[i1].mat
-			}
-		}
-		striparr.push(fcurvedict)
-	}
-	
-	//lih(striparr)
-	//throw striparr
-	//target
-	const targetcount = animattargetarr(...timearr)
-	for(let i = 0;i < targetcount;i++){
-		let [
-			show,
-			strip,
-			mesh,
-			index,
-		] = new Int32Array(mem0.buffer,i*4*4,4,)
-		
-		if(!show){continue}
-		mesh = wasmstrarr[mesh]
-		
-		//local*ani*local*ani*local*ani*.....*inv
-		const stobonedict = stost[mesh][index]
-		const restarm = armdict[meshinfo[mesh].arm]
-		for(const {name:k} of restarm.bonearr){
-			const fcurvedict = striparr[strip]
-			if(!(k in fcurvedict)){continue}
-			const fcurve = fcurvedict[k]
-			const bone = stobonedict[k] //target
-			const {
-				par,
-				inpar_mat,
-				inv_inarm_mat,
-			} = restarm.bonedict[k]
-			const anipar = par ?stobonedict[par.name] :matide //parent loc_ani
-			
-			//anipar*inpar_mat*fcurve
-			m4.mul(inpar_mat,fcurve,bone,)
-			m4.mul(anipar,bone,bone,)
-			//store ani ke storage, trus storage dipakai lagi untuk hitung parent
-			;(
-				_camsetup0.mode.constructor  === Object
-				&& _camsetup0.mode.src === bone
-			) && m4.copy(
-				_camsetup0.mode.src, //aku set dari ui.js berupa stost[mesh][instance][bone]
-				_camsetup0.mode.dst, //matrix global di dalam ui.js
-			)
-			//audio
-			if(stripmap.has(bone)){
-				const striparr = stripmap.get(bone)
-				m4.mul(cammic,bone,micbone,)
-				const dist = v3.len(m4.getTranslation(micbone))
-				for(const {gain,volume,radius,} of striparr){
-					const distrad = +radius*getAvgAxisSize(micbone)
-					const d_per_r = dist/distrad//dist per radius
-					const distvol = 1/(1+d_per_r*d_per_r)
-					gain.gain.value = +volume*distvol
-				}
-			}
-		}
-		
-		//mat * inverter
-		for(const {name:k} of restarm.bonearr){
-			const bone = stobonedict[k] //target
-			const {
-				par,
-				inpar_mat,
-				inv_inarm_mat,
-			} = restarm.bonedict[k]
-			m4.mul(bone,inv_inarm_mat,bone,)
-		}
-	}
-}
-*/
-
-
-
-
-
-
-/*
-//gts -> get time stamp
-const fgts = stamp=>stamp[0]
-export const updani = env_t=>{
-	const ms = env_t*1000
-	
-	
-	//anistr
-	for(const k in anistrtar){
-		const group = anistrtar[k]
-		const i = frameval(group.data,ms,fgts,)
-		group.out = group.data[i][1]
-	}
-	
-	
-	
-}
-*/
