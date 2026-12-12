@@ -485,6 +485,12 @@ let ani = async t=>{
 requestAnimationFrame(ani)
 
 
+//timestamp mousedescr
+document.querySelector('#p_timestamp thead td:first-child').addEventListener('pointerdown',e=>{
+	document.querySelector('#p_timestamp').classList.toggle('hide')
+},)
+
+
 //click timestamp pertama
 fstamp({currentTarget:document.querySelector('#p_timestamp tbody td:first-child')})
 document.querySelector('#m_log').classList.remove('active')

@@ -56,7 +56,8 @@ svg.button{
 #ui:has(#m_camera:not(.active)) #p_camera,
 #ui:has(#m_timestamp:not(.active)) #p_timestamp,
 #ui:has(#m_log:not(.active)) #p_log,
-#menu:not(:has(.active)):not(:hover) > *
+#menu:not(:has(.active)):not(:hover) > *,
+#p_timestamp.hide td:not(:first-child)
 {
 	display:none;
 }
@@ -104,9 +105,6 @@ svg.button{
 	padding-left:7px;
 	padding-right:7px;
 }
-#p_timestamp tr{
-	
-}
 #p_log{
 	width:fit-content;
 	min-width:stretch;
@@ -139,9 +137,6 @@ svg.button{
 .active{
 	background:green !important;
 }
-.hide{
-	/*display:none;*/
-}
 
 
 
@@ -154,6 +149,7 @@ svg.button{
 #ui:has(#m_timestamp:hover) #p_timestamp,
 #ui:has(#m_log:hover) #p_log,
 
+#p_timestamp thead td:first-child:hover,
 #p_timestamp tbody td:not(:nth-child(1)):hover,
 #p_timestamp tbody tr:has(td:nth-child(1):hover)
 {

@@ -238,8 +238,9 @@ export let _camsetup0 = class{
 	
 	fcam(persp){//pos
 		let _c = _camsetup0
+		let is_cam_bone = _c.mode.constructor  === Object
 		
-		if(_c.mode.constructor  === Object){
+		if(is_cam_bone){
 			//m4.identity(this.camout)
 			m4.copy(_c.mode.dst,this.camout,)
 			
@@ -260,9 +261,11 @@ export let _camsetup0 = class{
 		//persp
 		m4.mul(persp,this.camout,this.camout,)
 		//pan
-		m4.invert(this.pan,this.pan,)
-			m4.mul(this.pan,this.camout,this.camout,)
-		m4.invert(this.pan,this.pan,)
+		if(!is_cam_bone){
+			m4.invert(this.pan,this.pan,)
+				m4.mul(this.pan,this.camout,this.camout,)
+			m4.invert(this.pan,this.pan,)
+		}
 	}
 }
 
