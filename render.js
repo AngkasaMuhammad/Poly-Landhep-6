@@ -16,9 +16,9 @@ import {
 
 import{
 	enconame,
-	updtimearr,
 	updvertex,
 	updmatrix,
+	edituni,
 	bundarr,
 	bunddict,
 }from './ani.js'
@@ -99,6 +99,7 @@ const type1_w2js = { //type conversion, wgsl to js
 	'u32':Uint32Array,
 }
 const unimap = new Map()
+const umboarr = [] // unform map byte offset array
 let uniarrbuf = 0 //size -> arrbuf
 for(const unistmem0 of refl.uniforms[0].type.members){
 	uniarrbuf = unistmem0.offset+unistmem0.size
@@ -119,8 +120,9 @@ for(const unistmem0 of refl.uniforms[0].type.members){
 			if(unimap.has(unistmem1.name)){
 				throw `wgsl uniform struct members name must be unique. '${unistmem1.name}'`
 			}
+			let offset = unistmem0.offset+unistmem1.offset
 			unimap.set(unistmem1.name,{
-				offset:unistmem0.offset+unistmem1.offset,
+				offset,
 				size:unistmem1.size,
 				type,
 			},)
@@ -139,6 +141,7 @@ let unibuf = dv.createBuffer({
 uniarrbuf = new ArrayBuffer(uniarrbuf)
 for(const [name,info,] of unimap){
 	unimap.set(name,new info.type(uniarrbuf,info.offset,info.size/4,),)
+	umboarr.push(info.offset)
 }
 
 //set uniform values
@@ -650,7 +653,6 @@ export const draw = async (
 	)=>{
 	
 	const timearr = [t,dt,env_t,env_dt,]
-	updtimearr(...timearr) //sampe sini
 	
 	//vertex
 	updvertex(
@@ -666,11 +668,11 @@ export const draw = async (
 		cammic,
 	)
 	
+	//uniform
 	_camsetup0.activecam.fcam(persp)
 	uniset('cam',cammat,)
-	
-	//uniform
 	uniset('time',timearr,)
+	edituni(uniarrbuf,umboarr,) //edit beberapa value uniform di wasm
 	dv.queue.writeBuffer(unibuf,0,uniarrbuf,)
 	dv.queue.writeBuffer(stobuf,0,stoarrbuf,)
 	

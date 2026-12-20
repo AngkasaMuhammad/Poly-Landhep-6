@@ -66,8 +66,7 @@ const lih = lihat
 
 
 
-export let showfetch = fetchinfo=>{ // DETECT FETCHES
-	//console.log(fetchinfo)
+export let showfetch = async fetchinfo=>{ // DETECT FETCHES
 	let show = (mes,color,)=>{
 		//console.log(mes)
 		let div = document.createElement('div')
@@ -76,6 +75,14 @@ export let showfetch = fetchinfo=>{ // DETECT FETCHES
 		fetchinfo.appendChild(div)
 		fetchinfo.scroll(0,Number.MAX_SAFE_INTEGER,)
 	}
+	
+	if(!(await navigator.gpu.requestAdapter())){
+		let err = '==\n==\n------ ERROR! WebGPU adapter unavailable --------\n==\n=='
+		show(lih(err),'#ffaaaaff',)
+		return
+	}
+	
+	//console.log(fetchinfo)
 	new PerformanceObserver((list) => {
 		list.getEntries().forEach((entry) => {
 			if (entry.initiatorType === "fetch") {
@@ -86,9 +93,10 @@ export let showfetch = fetchinfo=>{ // DETECT FETCHES
 			}
 		});
 	}).observe({ entryTypes: ["resource"] });
+	
 	addEventListener("unhandledrejection",e=>{
 		lih(e)
-		show(e.reason,'#ff7777ff',)
+		show(e.reason,'#ffaaaaff',)
 	},)
 	
 	showfetch = 'single use'

@@ -82,7 +82,14 @@ const mem0 = wasmani.mem0
 const anienco = wasmani.anienco
 export const bundarr = wasmani.bundarr
 export const enconame = ()=>wasmstrarr[anienco()]
-export const updtimearr = wasmani.updtimearr
+export const edituni = (uniarrbuf, umboarr) => {
+    const dst = new Uint8Array(mem0.buffer)   // view over the 65536-byte buffer
+    const src = new Uint8Array(uniarrbuf)     // view over the smaller buffer
+
+    dst.set(src)                              // copy uniarrbuf → start of mem0
+    wasmani.edituni(...umboarr)               // WASM mutates mem0
+    src.set(dst.subarray(0, src.length))      // copy back only uniarrbuf.length bytes
+}
 
 
 
@@ -137,6 +144,9 @@ export const updvertex = (
 			index,
 			attr,
 		] = new Int32Array(mem0.buffer,i*7*4,7,)
+		//sampe sini, time
+		time = (new Float32Array(mem0.buffer,(i*7+3)*4 ,1,))[0]//time tetap f32
+		
 		if(!show){continue}
 		slot = wasmstrarr[slot]
 		bone = wasmstrarr[bone]
@@ -207,6 +217,8 @@ export const updmatrix = (
 			slot,
 			time,
 		] = new Int32Array(mem0.buffer,i*3*4,3,)
+		time = (new Float32Array(mem0.buffer,(i*3+2)*4 ,1,))[0]//time tetap f32
+		
 		const fcurvedict = {} //hasil hitung
 		if(show){
 			slot = wasmstrarr[slot]

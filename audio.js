@@ -56,10 +56,19 @@ const playStrip = (buffer, opts) => {
 	} = opts;
 	
 	
+	loopStart = +loopStart
+	stripScale = +stripScale
+	start = +start
 	
 	if(loopEnd === 'src') loopEnd = buffer.duration
+	loopEnd = +loopEnd
+	if(end === 'trimmed'){ //sampe sini, fixed trimmed 
+		end = -loopStart+loopEnd
+		end *= stripScale
+		end += start
+	}
 	const endMode =
-		end === 'trimmed' ? 'trimmed' :
+		//end === 'trimmed' ? 'trimmed' :
 		end === 'endless' ? 'endless' :
 		isNum(end = +end)		? 'number'	:
 		null;
@@ -69,13 +78,9 @@ const playStrip = (buffer, opts) => {
 
 	if (!(buffer instanceof AudioBuffer)) errs.push('buffer must be an AudioBuffer');
 	//if (!isNum(loopStart))	errs.push('loopStart must be a finite number');
-	loopStart = +loopStart
 	//if (!isNum(loopEnd))		errs.push('loopEnd must be a finite number or \'src\'');
-	loopEnd = +loopEnd
 	//if (!isNum(stripScale)) errs.push('stripScale must be a finite number');
-	stripScale = +stripScale
 	//if (!isNum(start))			errs.push('start must be a finite number');
-	start = +start
 	if (endMode === null)	errs.push("end must be a finite number, 'trimmed', or 'endless'");
 	if (endMode === 'number' && isNum(start) && end <= start)	errs.push('start must be < end (when end is a number)')
 	//if (!isNum(volume))		 errs.push('volume must be a finite number');
@@ -192,6 +197,7 @@ const playStrip = (buffer, opts) => {
 	offset = Math.max(offset,0,)
 	offset = Math.min(offset,loopEnd,)
 	source.start(startAt, offset,);
+	
 	// ---- stop ---------------------------------------------------------------
 	if (endMode === 'number') {
 		const stopWhen = t0 + (end - globalTime) *globalScale;
