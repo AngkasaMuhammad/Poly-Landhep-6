@@ -363,6 +363,7 @@ const newflextex = (desc,entry,)=>{
 	return o
 }
 export const resizetexarr = (w,h,)=>{
+	//tex
 	flexcoltexdesc.size =
 	deptexdesc.size = [w,h,]
 	for(const flextex of flextexarr){
@@ -375,6 +376,12 @@ export const resizetexarr = (w,h,)=>{
 			flextex.entry.resource = flextex.tex
 		}
 	}
+	
+	//tex BARU 2darray
+	let desc = flextex2darrentry.texdesc
+	desc.size = [w,h,ftcount,]
+	flextex2darrentry.resource = dv.createTexture(desc)
+	
 	
 	//bindgroup
 	_bg1 = dv.createBindGroup({
@@ -431,6 +438,7 @@ export const resizetexarr = (w,h,)=>{
 const flexcoltexdesc = {
 	format:pcf,
 	usage:texusage,
+	size:null,
 	entry:null, //entry masuk bg1
 }
 const deptexdesc = {
@@ -454,36 +462,101 @@ for(let a = 0;a < ftcount;a++){
 
 
 
+//2darray flextex
+
+_bgl1_entries.push({
+	binding:99,
+	visibility: GPUShaderStage.FRAGMENT,
+	texture:{viewDimension: '2d-array'},
+})
+let flextex2darrentry = {
+	binding:99,
+	resource:null,
+	texdesc:{
+		format:pcf,
+		usage:texusage,
+	}
+}
+_bg1_entries.push(flextex2darrentry)
 
 
 
-//image
+
+
+
+//image https://chat.deepseek.com/share/n7duqnt6lcb7i0byw7
 const bindtexdict_url0 = document.querySelector('#image').href
 let bindtexdict = await fetch(bindtexdict_url0)
 bindtexdict = await bindtexdict.text()
-bindtexdict = tsvToObj(bindtexdict,'binding',)
-for(const k in bindtexdict){
+bindtexdict = tsvToObj(bindtexdict, 'binding')
+
+function isGif(url) {
+	return /\.gif(\?.*)?$/i.test(url)
+}
+
+async function loadImageBitmaps(url) {
+	if (!isGif(url)) {
+		const res = await fetch(url)
+		const blob = await res.blob()
+		const img = await createImageBitmap(blob, {
+			colorSpaceConversion: 'none',
+			premultiplyAlpha: 'none',
+			imageOrientation: 'flipY',
+		})
+		return [img]
+	}
+	if (typeof ImageDecoder === 'undefined') {
+		throw new Error('ImageDecoder not supported; cannot decode GIF frames')
+	}
+	const res = await fetch(url)
+	const blob = await res.blob()
+	const arrbuf = await blob.arrayBuffer()
+	const decoder = new ImageDecoder({ data: arrbuf, type: 'image/gif' })
+	await decoder.tracks.ready
+	await decoder.completed
+	const track = decoder.tracks.selectedTrack
+	const frames = []
+	for (let i = 0; i < track.frameCount; i++) {
+		const { image } = await decoder.decode({ frameIndex: i })
+		frames.push(await createImageBitmap(image, {
+			colorSpaceConversion: 'none',
+			premultiplyAlpha: 'none',
+			imageOrientation: 'flipY',
+		}))
+		image.close?.()
+	}
+	decoder.close?.()
+	return frames
+}
+
+for (const k in bindtexdict) {
 	const info = bindtexdict[k]
-	let url = new URL(info.src,bindtexdict_url0,)
-	let img = await fetch(url)
-	img = await img.blob()
-	img = await createImageBitmap(img, {
-		colorSpaceConversion: 'none', // avoid sRGB→linear surprises
-		premultiplyAlpha: 'none',
-		imageOrientation: 'flipY',    // match WebGPU's top-left origin
-	});
-	const size = [img.width,img.height,]
-	let tex = dv.createTexture({
-		label:'ini texture '+url,
-		size,
-		format:pcf,
-		usage:texusage
+	let url = new URL(info.src, bindtexdict_url0)
+
+	const frames = await loadImageBitmaps(url.href)
+	const first = frames[0]
+	const size = [first.width, first.height]
+
+	// same GPUTexture config for both static & gif: depth = frame count (1 for static)
+	const tex = dv.createTexture({
+		label: 'ini texture ' + url,
+		size: [size[0], size[1], frames.length],
+		format: pcf,
+		usage: texusage,
+		dimension: '2d',
+		//depthOrArrayLayers:frames.length,
 	})
-	dv.queue.copyExternalImageToTexture(
-		{source:img,flipY: false},
-		{texture:tex},
-		size,
-	)
+
+	for (let i = 0; i < frames.length; i++) {
+		dv.queue.copyExternalImageToTexture(
+			{ source: frames[i], flipY: false },
+			{ texture: tex, origin: [0, 0, i] },
+			size,
+		)
+	}
+
+	for (const f of frames) f.close?.()
+
 	bindtexdict[k] = tex
 }
 
@@ -515,11 +588,11 @@ const _bgl0 = dv.createBindGroupLayout({
 			binding:2,
 			visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
 			sampler:{},
-		},
+		}
 	].concat(Object.entries(bindtexdict).map(([k,v,])=>({
 		binding:+k,
 		visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-		texture:{},
+		texture:{viewDimension: '2d-array'},
 	}))),
 })
 
@@ -544,7 +617,7 @@ let _bg0 = dv.createBindGroup({
 		{binding:1,resource:{buffer:stobuf},},
 		{binding:2,resource:dv.createSampler(),},
 	].concat(Object.entries(bindtexdict).map(([k,v,])=>(
-		{binding:k,resource:v,}
+		{binding:k,resource:v.createView({dimension: '2d-array',}),}
 	))),
 })
 let _bg1 = null
@@ -653,6 +726,8 @@ export const draw = async (
 	)=>{
 	
 	const timearr = [t,dt,env_t,env_dt,]
+	uniset('time',timearr,)
+	edituni(uniarrbuf,umboarr,) //edit beberapa value uniform di wasm
 	
 	//vertex
 	updvertex(
@@ -671,8 +746,6 @@ export const draw = async (
 	//uniform
 	_camsetup0.activecam.fcam(persp)
 	uniset('cam',cammat,)
-	uniset('time',timearr,)
-	edituni(uniarrbuf,umboarr,) //edit beberapa value uniform di wasm
 	dv.queue.writeBuffer(unibuf,0,uniarrbuf,)
 	dv.queue.writeBuffer(stobuf,0,stoarrbuf,)
 	
@@ -698,6 +771,14 @@ export const draw = async (
 					{texture:_bg1_entries[comm[1]].resource},
 					[ctex.width,ctex.height,],
 				)
+				//BARU 2darray
+				//sampe sini, comment texture lama
+				enco.copyTextureToTexture(
+					{texture:ctex},
+					{texture:flextex2darrentry.resource, origin:[0,0,comm[1],], },
+					[ctex.width,ctex.height,1,],
+				)
+				
 			break
 		}
 	}
